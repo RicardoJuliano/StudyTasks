@@ -30,21 +30,27 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.game.studytasks.data.TaskRepositoryImpl
 import com.game.studytasks.ui.TaskViewModel
+import com.game.studytasks.ui.TaskViewModelFactory
 import com.game.studytasks.ui.theme.StudyTasksTheme
-import androidx.compose.ui.graphics.Color
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val dao = (application as StudyTasksApplication).database.taskDao()
+        val repo = TaskRepositoryImpl(dao)
+        val factory = TaskViewModelFactory(repo)
         enableEdgeToEdge()
         setContent {
             StudyTasksTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     StudyTasksScreen(
-                        modifier = Modifier.padding(innerPadding)
+                        modifier = Modifier.padding(innerPadding),
+                        factory = factory
                     )
                 }
             }
@@ -53,10 +59,11 @@ class MainActivity : ComponentActivity() {
 }
 
 
-
 @Composable
-fun StudyTasksScreen(modifier: Modifier = Modifier) {
-
+fun StudyTasksScreen(modifier: Modifier = Modifier,
+    factory: TaskViewModelFactory
+) {
+    val viewModel: TaskViewModel = viewModel(factory = factory)
     var selectedScreen by remember { mutableStateOf("Tasks") }
 
     Scaffold(
@@ -90,8 +97,8 @@ fun StudyTasksScreen(modifier: Modifier = Modifier) {
             modifier = Modifier.padding(innerPadding)
         ) {
             when (selectedScreen) {
-                "Tasks" -> TasksContent()
-                "Progress" -> ProgressContent()
+                "Tasks" -> TasksContent(viewModel)
+                "Progress" -> ProgressContent(viewModel)
                 "Profile" -> ProfileContent()
             }
         }
@@ -100,9 +107,8 @@ fun StudyTasksScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun TasksContent() {
+fun TasksContent(viewModel: TaskViewModel) {
 
-    val viewModel: TaskViewModel = viewModel()
     val tasks by viewModel.tasks.collectAsState()
     var title by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("") }
@@ -117,14 +123,15 @@ fun TasksContent() {
     ) {
 
         item { Text(text = "Study Tasks") }
-        item { if (isLoading) {
-            CircularProgressIndicator()
-        }
+        item {
+            if (isLoading) {
+                CircularProgressIndicator()
+            }
             errorMessage?.let { msg ->
                 Text(text = msg, color = Color.Red)
-                Button(onClick = {viewModel.syncWithServer()}) {Text("Sincronizar") }
+                Button(onClick = { viewModel.syncWithServer() }) { Text("Sincronizar") }
             }
-       }
+        }
 
         items(tasks) { task ->
             Card(
@@ -199,9 +206,9 @@ fun ProfileContent() {
 
 
 @Composable
-fun ProgressContent() {
+fun ProgressContent(viewModel: TaskViewModel) {
 
-    val viewModel: TaskViewModel = viewModel()
+
     val tasks by viewModel.tasks.collectAsState()
     val concluidas = tasks.count { it.isDone }
     val total = tasks.size

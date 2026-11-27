@@ -1,20 +1,19 @@
 package com.game.studytasks.ui
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.game.studytasks.StudyTasksApplication
 import com.game.studytasks.data.TaskRepository
-import com.game.studytasks.data.TaskRepositoryImpl
 import com.game.studytasks.shared.Task
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 
-class TaskViewModel(application: Application) : AndroidViewModel(application) {
-    private val dao = getApplication<StudyTasksApplication>().database.taskDao()
-    private val repository = TaskRepositoryImpl(dao)
+class TaskViewModel(
+    private val repository: TaskRepository
+) : ViewModel() {
+
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
 
@@ -88,6 +87,14 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
                 }
             _isLoading.value = false
         }
+    }
+}
+
+class TaskViewModelFactory(
+    private val repository: TaskRepository
+) : ViewModelProvider.Factory {
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        return TaskViewModel(repository) as T
     }
 }
 
