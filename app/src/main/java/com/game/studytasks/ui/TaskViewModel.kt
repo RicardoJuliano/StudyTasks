@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.game.studytasks.StudyTasksApplication
 import com.game.studytasks.data.TaskRepository
+import com.game.studytasks.data.TaskRepositoryImpl
 import com.game.studytasks.shared.Task
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,7 +14,7 @@ import kotlinx.coroutines.launch
 
 class TaskViewModel(application: Application) : AndroidViewModel(application) {
     private val dao = getApplication<StudyTasksApplication>().database.taskDao()
-    private val repository = TaskRepository(dao)
+    private val repository = TaskRepositoryImpl(dao)
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
 

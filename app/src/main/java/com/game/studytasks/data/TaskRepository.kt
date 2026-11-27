@@ -4,12 +4,21 @@ import com.game.studytasks.shared.Task
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-class TaskRepository(private val dao: TaskDao) {
+interface TaskRepository {
+    suspend fun createTask(task: Task): Result<Task>
+    suspend fun updateTask(id: String, task: Task): Result<Task>
+    suspend fun deleteTask(id: String): Result<Unit>
+    fun observeTask(): Flow<List<Task>>
+    suspend fun refreshTask(): Result<Unit>
+
+}
+
+class TaskRepositoryImpl(private val dao: TaskDao) : TaskRepository {
 
     private val api = TaskRetrofitClient.taskApiService
 
 
-    suspend fun createTask(task: Task): Result<Task> {
+    override suspend fun createTask(task: Task): Result<Task> {
         return try {
             val response = api.createTask(task)
             dao.insertAll(listOf(response.toEntity()))
@@ -19,7 +28,7 @@ class TaskRepository(private val dao: TaskDao) {
         }
     }
 
-    suspend fun updateTask(id: String, task: Task): Result<Task> {
+    override suspend fun updateTask(id: String, task: Task): Result<Task> {
         return try {
             val response = api.updateTask(id, task)
             dao.insertAll(listOf(response.toEntity()))
@@ -29,7 +38,7 @@ class TaskRepository(private val dao: TaskDao) {
         }
     }
 
-    suspend fun deleteTask(id: String): Result<Unit> {
+    override suspend fun deleteTask(id: String): Result<Unit> {
         return try {
             val response = api.deleteTask(id)
             dao.delete(id)
@@ -39,11 +48,11 @@ class TaskRepository(private val dao: TaskDao) {
         }
     }
 
-    fun observeTask(): Flow<List<Task>> {
+    override fun observeTask(): Flow<List<Task>> {
         return dao.getAll().map { entities -> entities.map { it.toTask() } }
     }
 
-    suspend fun refreshTask(): Result<Unit> {
+    override suspend fun refreshTask(): Result<Unit> {
         return try {
             val response = api.getTask()
             dao.insertAll(response.map { it.toEntity() })
